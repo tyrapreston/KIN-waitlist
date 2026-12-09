@@ -294,6 +294,21 @@
       color: #f0a48a;
     }
 
+    .error.notice { color: var(--sand); }
+
+    button.another {
+      margin-top: 18px;
+      padding: 0;
+      background: transparent;
+      color: var(--sand);
+      font-size: 14px;
+      font-weight: 500;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    button.another:hover { background: transparent; color: var(--cream); }
+
     .success {
       display: none;
       text-align: left;
@@ -455,6 +470,7 @@
           <h2 id="join-title-done">You’re on the list.</h2>
           <p>We’ll let you know the day KIN is ready to download.</p>
           <p class="email-line" id="saved-email"></p>
+          <button type="button" class="another" id="another">Sign up someone else</button>
         </div>
 
         <form id="waitlist" novalidate>
@@ -580,22 +596,33 @@
       form.classList.add("hidden");
       success.classList.add("show");
       savedEmail.textContent = email;
-      document.getElementById("join-title").id = "";
+      const title = document.getElementById("join-title");
+      if (title) title.id = "";
       success.querySelector("h2").id = "join-title";
     }
 
-    const existing = readList();
-    if (existing.length) {
-      showSuccess(existing[existing.length - 1].email);
+    function showForm() {
+      success.classList.remove("show");
+      form.classList.remove("hidden");
+      form.reset();
+      errorEl.textContent = "";
+      errorEl.classList.remove("notice");
+      const successTitle = success.querySelector("h2");
+      if (successTitle.id === "join-title") successTitle.id = "join-title-done";
+      form.querySelector("h2").id = "join-title";
     }
+
+    document.getElementById("another").addEventListener("click", showForm);
 
     form.addEventListener("input", () => {
       errorEl.textContent = "";
+      errorEl.classList.remove("notice");
     });
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       errorEl.textContent = "";
+      errorEl.classList.remove("notice");
 
       const name = document.getElementById("name").value.trim();
       const email = document.getElementById("email").value.trim().toLowerCase();
@@ -624,8 +651,14 @@
         return;
       }
 
-      const entry = { name, email, identity, city, craft, joinedAt: new Date().toISOString() };
       const list = readList();
+      if (list.some((item) => item.email === email)) {
+        errorEl.textContent = "You’re already on the list.";
+        errorEl.classList.add("notice");
+        return;
+      }
+
+      const entry = { name, email, identity, city, craft, joinedAt: new Date().toISOString() };
 
       if (FORM_ENDPOINT) {
         try {
@@ -641,11 +674,8 @@
         }
       }
 
-      if (!list.some((item) => item.email === email)) {
-        list.push(entry);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-      }
-
+      list.push(entry);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
       showSuccess(email);
     });
   </script>
